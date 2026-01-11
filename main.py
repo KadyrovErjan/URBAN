@@ -6,6 +6,7 @@ from torchaudio import transforms
 import torch.nn.functional as F
 import io
 import soundfile as sf
+import streamlit as st
 
 
 class UrbanAudio(nn.Module):
@@ -90,10 +91,18 @@ torch_audio = FastAPI(title='Urban sounds')
 
 
 
-@torch_audio.post('/predict/')
-async def predict(file: UploadFile = File(...)):
+st.title('Model Urban')
+st.text('Загрузите аудио файл')
+
+audio_file = st.file_uploader('Выбериту файл', type='wav')
+
+if not audio_file:
+    st.warning('Загрузите .wav файл')
+else:
+    st.audio(audio_file)
+if st.button('Распознать'):
     try:
-        data = await file.read()
+        data = audio_file.read()
         if not data:
             raise HTTPException(status_code=400, detail='Empty file')
 
@@ -109,11 +118,7 @@ async def predict(file: UploadFile = File(...)):
             pred_idx = torch.argmax(y_pred, dim=1).item()
             predicted_class = labels[pred_idx]
 
-        return {"Index": pred_idx, "Sound": predicted_class}
+        st.success({"Index": pred_idx, "Sound": predicted_class})
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error: {e}")
-
-
-if __name__ == '__main__':
-    uvicorn.run(torch_audio, host='127.0.0.1', port=8000)
+        st.exception(e)
